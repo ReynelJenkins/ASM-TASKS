@@ -1,0 +1,55 @@
+Turbo Assembler	 Version 4.1	    02/05/26 21:50:57	    Page 1
+0001.asm
+
+
+
+      1	0000			     .model tiny
+      2	0000			     .code
+      3				     org 100h				     ; PC = 256;
+      4
+      5	0100  B4 09		     Start:	     mov ah, 09h	     ; AH = 9; DOS Fn 09h - puts(DX);
+      6	0102  BA 010Cr				     mov dx, offset Hello    ; DX = &Hello;
+      7	0105  CD 21				     int 21h		     ; (*IntrTab;le [0x21]) ();
+      8
+      9	0107  B8 4C00				     mov ax, 4c00h	     ; SO Fn 4ch - exit(AL) 4c - AH 00 - AL
+     10	010A  CD 21				     int 21h
+     11
+     12
+     13	010C  0D 0A 4D 45 4F 57	20+  Hello	     db	0dh, 0ah, 'MEOW	MEOW PLTRSHK$'
+     14	      4D 45 4F 57 20 50	4C+
+     15	      54 52 53 48 4B 24
+     16
+     17				     end	     Start
+Turbo Assembler	 Version 4.1	    02/05/26 21:50:57	    Page 2
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "02/05/26"
+??FILENAME			  Text	 "0001	  "
+??TIME				  Text	 "21:50:57"
+??VERSION			  Number 040A
+@32BIT				  Text	 0
+@CODE				  Text	 DGROUP
+@CODESIZE			  Text	 0
+@CPU				  Text	 0101H
+@CURSEG				  Text	 _TEXT
+@DATA				  Text	 DGROUP
+@DATASIZE			  Text	 0
+@FILENAME			  Text	 0001
+@INTERFACE			  Text	 000H
+@MODEL				  Text	 1
+@STACK				  Text	 DGROUP
+@WORDSIZE			  Text	 2
+HELLO				  Byte	 DGROUP:010C
+START				  Near	 DGROUP:0100
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+DGROUP				  Group
+  _DATA				  16  0000 Word	  Public  DATA
+  _TEXT				  16  0120 Word	  Public  CODE
+
