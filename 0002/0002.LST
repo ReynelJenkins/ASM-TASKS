@@ -1,0 +1,135 @@
+Turbo Assembler	 Version 4.1	    02/05/26 22:55:18	    Page 1
+task.asm
+
+
+
+      1	0000			     .model tiny
+      2	0000			     .code
+      3				     org 100h
+      4
+      5	0100			     Start:
+      6
+      7	      =	0dh, 0ah	     CRLF	     equ 0dh, 0ah
+      8	      =0024		     EOL	     equ '$'
+      9
+     10	0100  B4 09				     mov ah, 09h
+     11	0102  BA 0152r				     mov dx, offset HelloMsg
+     12	0105  CD 21				     int 21h
+     13
+     14	0107  B4 08				     mov ah, 08h
+     15	0109  CD 21				     int 21h
+     16	010B  B4 00				     mov ah, 0h
+     17
+     18	010D  BB 0031				     mov bx, 31h
+     19	0110  3B C3				     cmp ax, bx
+     20	0112  74 1B				     je	f1
+     21
+     22	0114  BB 0032				     mov bx, 32h
+     23	0117  3B C3				     cmp ax, bx
+     24	0119  74 1E				     je	f2
+     25
+     26	011B  BB 0033				     mov bx, 33h
+     27	011E  3B C3				     cmp ax, bx
+     28	0120  74 21				     je	f3
+     29
+     30	0122  EB 01 90				     jmp ferr
+     31
+     32	0125			     ferr:
+     33	0125  B4 09				     mov ah, 09h
+     34	0127  BA 0198r				     mov dx, offset ErrMsg
+     35	012A  CD 21				     int 21h
+     36
+     37	012C  EB 1F 90				     jmp exit
+     38
+     39	012F			     f1:
+     40	012F  B4 09				     mov ah, 09h
+     41	0131  BA 016Br				     mov dx, offset Msg1
+     42	0134  CD 21				     int 21h
+     43
+     44	0136  EB 15 90				     jmp exit
+     45
+     46	0139			     f2:
+     47	0139  B4 09				     mov ah, 09h
+     48	013B  BA 017Ar				     mov dx, offset Msg2
+     49	013E  CD 21				     int 21h
+     50
+     51	0140  EB 0B 90				     jmp exit
+     52
+     53	0143			     f3:
+     54	0143  B4 09				     mov ah, 09h
+     55	0145  BA 0189r				     mov dx, offset Msg3
+     56	0148  CD 21				     int 21h
+     57
+Turbo Assembler	 Version 4.1	    02/05/26 22:55:18	    Page 2
+task.asm
+
+
+
+     58	014A  EB 01 90				     jmp exit
+     59
+     60	014D			     exit:
+     61	014D  B8 4C00				     mov ax, 4C00h
+     62	0150  CD 21				     int 21h
+     63
+     64	0152  0D 0A 53 65 6C 65	63+  HelloMsg	     db	CRLF, 'Select number 1/2/3:', CRLF, EOL
+     65	      74 20 6E 75 6D 62	65+
+     66	      72 20 31 2F 32 2F	33+
+     67	      3A 0D 0A 24
+     68	016B  59 6F 75 20 73 65	6C+  Msg1	     db	'You selected 1', EOL
+     69	      65 63 74 65 64 20	31+
+     70	      24
+     71	017A  59 6F 75 20 73 65	6C+  Msg2	     db	'You selected 2', EOL
+     72	      65 63 74 65 64 20	32+
+     73	      24
+     74	0189  59 6F 75 20 73 65	6C+  Msg3	     db	'You selected 3', EOL
+     75	      65 63 74 65 64 20	33+
+     76	      24
+     77	0198  49 6E 76 61 6C 69	64+  ErrMsg	     db	'Invalid character', EOL
+     78	      20 63 68 61 72 61	63+
+     79	      74 65 72 24
+     80
+     81				     end Start
+Turbo Assembler	 Version 4.1	    02/05/26 22:55:18	    Page 3
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "02/05/26"
+??FILENAME			  Text	 "task	  "
+??TIME				  Text	 "22:55:17"
+??VERSION			  Number 040A
+@32BIT				  Text	 0
+@CODE				  Text	 DGROUP
+@CODESIZE			  Text	 0
+@CPU				  Text	 0101H
+@CURSEG				  Text	 _TEXT
+@DATA				  Text	 DGROUP
+@DATASIZE			  Text	 0
+@FILENAME			  Text	 TASK
+@INTERFACE			  Text	 000H
+@MODEL				  Text	 1
+@STACK				  Text	 DGROUP
+@WORDSIZE			  Text	 2
+CRLF				  Text	 0dh, 0ah
+EOL				  Number 0024
+ERRMSG				  Byte	 DGROUP:0198
+EXIT				  Near	 DGROUP:014D
+F1				  Near	 DGROUP:012F
+F2				  Near	 DGROUP:0139
+F3				  Near	 DGROUP:0143
+FERR				  Near	 DGROUP:0125
+HELLOMSG			  Byte	 DGROUP:0152
+MSG1				  Byte	 DGROUP:016B
+MSG2				  Byte	 DGROUP:017A
+MSG3				  Byte	 DGROUP:0189
+START				  Near	 DGROUP:0100
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+DGROUP				  Group
+  _DATA				  16  0000 Word	  Public  DATA
+  _TEXT				  16  01AA Word	  Public  CODE
+
