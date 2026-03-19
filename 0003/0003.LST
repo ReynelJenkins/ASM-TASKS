@@ -1,0 +1,61 @@
+Turbo Assembler	 Version 4.1	    02/20/26 21:24:27	    Page 1
+0003.asm
+
+
+
+      1	0000			     .model tiny
+      2	0000			     .code
+      3
+      4				     org 100h
+      5
+      6	0100			     Start:
+      7	0100  B8 B800			     mov ax, 0b800h
+      8
+      9	0103  8E C0			     mov es, ax	; pochemy
+     10	0105  33 DB			     xor bx, bx	; bx = 0 Default all registers = 0 (.com standart)
+     11
+     12	0107  26: C6 87	0F50 A1		     mov byte ptr es:[(bx + 24 * 160 + 80)], 0A1h
+     13	010D  26: C6 87	0F51 CE		     mov byte ptr es:[(bx + 24 * 160 + 80 + 1)], (4eh or 80h) ;	(4eh + 80h = ceh - blinking +
+     14				     attribute)
+     15
+     16					     ;mov es:byte ptr [bx], 03h
+     17					     ;mov es:byte ptr [bx], 4eh
+     18
+     19					     ;mov word ptr es:[bx], 4e03h
+     20
+     21	0113  B8 4C00			     mov ax, 4C00h
+     22	0116  CD 21			     int 21h
+     23
+     24				     end Start
+Turbo Assembler	 Version 4.1	    02/20/26 21:24:27	    Page 2
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "02/20/26"
+??FILENAME			  Text	 "0003	  "
+??TIME				  Text	 "21:24:27"
+??VERSION			  Number 040A
+@32BIT				  Text	 0
+@CODE				  Text	 DGROUP
+@CODESIZE			  Text	 0
+@CPU				  Text	 0101H
+@CURSEG				  Text	 _TEXT
+@DATA				  Text	 DGROUP
+@DATASIZE			  Text	 0
+@FILENAME			  Text	 0003
+@INTERFACE			  Text	 000H
+@MODEL				  Text	 1
+@STACK				  Text	 DGROUP
+@WORDSIZE			  Text	 2
+START				  Near	 DGROUP:0100
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+DGROUP				  Group
+  _DATA				  16  0000 Word	  Public  DATA
+  _TEXT				  16  0118 Word	  Public  CODE
+

@@ -1,0 +1,413 @@
+Turbo Assembler	 Version 4.1	    03/05/26 23:06:11	    Page 1
+frame.asm
+
+
+
+      1	0000			     .model tiny
+      2	0000			     .code
+      3				     org 100h
+      4
+      5				     ;--------------------------------
+      6				     ; Определение констант
+      7				     ;--------------------------------
+      8	      =0014		     L equ 20d	       ; левая граница окна
+      9	      =003C		     R equ 60d	       ; правая граница окна
+     10	      =000A		     T equ 10d	       ; верхняя	граница окна
+     11	      =000F		     B equ 15d	       ; нижняя граница окна
+     12
+     13	      =003F		     ATTR equ 03Fh     ; атрибут
+     14
+     15	      =00C4		     HOR_S equ 0C4h    ; символ горизонтальной линии
+     16	      =00B3		     VERT_S equ	0B3h   ; символ вертикальной линии
+     17	      =00DA		     TL_CORNER_S equ 0DAh ; верхний левый угол
+     18	      =00BF		     TR_CORNER_S equ 0BFh ; верхний правый	угол
+     19	      =00C0		     BL_CORNER_S equ 0C0h ; нижний левый угол
+     20	      =00D9		     BR_CORNER_S equ 0D9h ; нижний правый угол
+     21
+     22				     ;--------------------------------
+     23				     ; Начало программы
+     24				     ;--------------------------------
+     25
+     26	0100			     start:
+     27					 ; установить	текстовый режим 80x25
+     28	0100  B8 0003			 mov ax, 3
+     29	0103  CD 10			 int 10h
+     30
+     31	0105  BE 0080			 mov si, 80h	    ; PSP: начало	командной строки
+     32	0108  8A 0C			 mov cl, [si]	    ; длина строки
+     33	010A  32 ED			 xor ch, ch	    ; обнуление старшего байта
+     34	010C  80 F9 9C			 cmp cl, (R - L	- 1) * (B - T -	1)
+     35	010F  76 02			 jbe ok_len
+     36	0111  B1 9C			 mov cl, (R - L	- 1) * (B - T -	1)
+     37	0113				 ok_len:
+     38
+     39	0113  83 C6 02			 add si, 2	    ; перейти к	началу строки
+     40	0116  BF 0143r			 mov di, offset	input_buffer  ;	куда копируем для DOS
+     41	0119  F3> A4			 rep movsb
+     42
+     43					 ; добавляем '$' в конец	строки
+     44	011B  B0 24			 mov al, '$'
+     45	011D  88 45 FF			 mov [di - 1], al ; -1 тк последний символ CR carriage	return
+     46
+     47	0120  E8 1074			 call save_video      ;	сохранить видеопамять до нашего окна
+     48	0123  E8 1059			 call clear_screen    ;	очистить экран
+     49	0126  E8 10B1			 call draw_window     ;	нарисовать окно
+     50
+     51	0129  1E			 push ds
+     52	012A  50 55 8B EC C7 46	02+	 push offset input_buffer
+     53	      0143r 5D
+     54	0134  E8 110F			 call print_str	      ;	вывести сообщение в окне
+     55
+     56					 ; ожидание нажатия клавиши
+     57	0137  B4 00			 mov ah, 0
+Turbo Assembler	 Version 4.1	    03/05/26 23:06:11	    Page 2
+frame.asm
+
+
+
+     58	0139  CD 16			 int 16h
+     59
+     60	013B  E8 107C			 call restore_video    ; восстановить видеопамять перед	    +
+     61				     выходом
+     62
+     63					 ; завершение	программы
+     64	013E  B8 4C00			 mov ax, 4c00h
+     65	0141  CD 21			 int 21h
+     66
+     67				     ;--------------------------------
+     68				     ; Сообщение для вывода
+     69				     ;--------------------------------
+     70	0143  9C*(00)		     input_buffer  db (R - L - 1) * (B - T - 1)	dup(0) ; место под символы ? -	    +
+     71				     просто резервирует память -	там может лежать мусор   +
+     72				     (aka malloc)
+     73
+     74				     ;--------------------------------
+     75				     ; Буфер для сохранения видеопамяти до нашего окна
+     76				     ;--------------------------------
+     77	01DF  0FA0*(00)		     video_buffer db 80	* 25 * 2 dup(0)
+     78
+     79				     ;--------------------------------
+     80				     ; Процедура очистки экрана
+     81				     ;--------------------------------
+     82	117F			     clear_screen proc
+     83	117F  06			 push es
+     84	1180  57			 push di
+     85	1181  51			 push cx
+     86	1182  50			 push ax
+     87
+     88	1183  B8 B800			 mov ax, 0B800h	  ; сегмент видеопамяти текста
+     89	1186  8E C0			 mov es, ax
+     90	1188  33 FF			 xor di, di	  ; начальная позиция в начале экрана
+     91	118A  B9 07D0			 mov cx, 80 * 25  ; общее количество символов
+     92	118D  B8 0020			 mov ax, 0020h	  ; символ пробел с атрибутом 0
+     93	1190  F3> AB			 rep stosw	  ; заполнить экран пробелами
+     94
+     95	1192  58			 pop ax
+     96	1193  59			 pop cx
+     97	1194  5F			 pop di
+     98	1195  07			 pop es
+     99	1196  C3			 ret
+    100	1197			     clear_screen endp
+    101
+    102				     ;--------------------------------
+    103				     ; Процедура сохранения видеопамяти до нашего	окна
+    104				     ;--------------------------------
+    105	1197			     save_video	proc
+    106	1197  06			 push es
+    107	1198  57			 push di
+    108	1199  51			 push cx
+    109	119A  50			 push ax
+    110
+    111	119B  1E			 push ds
+    112	119C  50 55 8B EC C7 46	02+	 push 0b800h
+    113	      B800 5D
+    114	11A6  1F			 pop ds
+Turbo Assembler	 Version 4.1	    03/05/26 23:06:11	    Page 3
+frame.asm
+
+
+
+    115	11A7  07			 pop es
+    116
+    117	11A8  BE 0000			 mov si, 0
+    118	11AB  B9 0FA0			 mov cx, 80 * 25 * 2
+    119	11AE  BF 01DFr			 mov di, offset	video_buffer
+    120	11B1  F3> A4			 rep movsb	     ; скопировать видеопамять окна в буфер +
+    121				     es:di из	видеопамяти ds:si
+    122
+    123	11B3  06			 push es
+    124	11B4  1F			 pop ds
+    125
+    126	11B5  58			 pop ax
+    127	11B6  59			 pop cx
+    128	11B7  5F			 pop di
+    129	11B8  07			 pop es
+    130	11B9  C3			 ret
+    131	11BA			     save_video	endp
+    132
+    133				     ;--------------------------------
+    134				     ; Процедура восстановления видеопамяти перед	    +
+    135				     выходом
+    136				     ;--------------------------------
+    137	11BA			     restore_video proc
+    138	11BA  06			 push es
+    139	11BB  57			 push di
+    140	11BC  51			 push cx
+    141	11BD  50			 push ax
+    142
+    143	11BE  50 55 8B EC C7 46	02+	 push 0b800h
+    144	      B800 5D
+    145	11C8  07			 pop es
+    146	11C9  33 FF			 xor di, di
+    147
+    148	11CB  BE 01DFr			 mov si, offset	video_buffer
+    149	11CE  B9 0FA0			 mov cx, 80 * 25 * 2
+    150	11D1  F3> A4			 rep movsb	     ; скопировать видеопамять из буфера ds:si+
+    151				     обратно в видеопамять es:di
+    152
+    153	11D3  06			 push es
+    154	11D4  1F			 pop ds
+    155
+    156	11D5  58			 pop ax
+    157	11D6  59			 pop cx
+    158	11D7  5F			 pop di
+    159	11D8  07			 pop es
+    160	11D9  C3			 ret
+    161	11DA			     restore_video endp
+    162
+    163				     ;--------------------------------
+    164				     ; Процедура рисования окна
+    165				     ;--------------------------------
+    166	11DA			     draw_window proc
+    167	11DA  06			 push es
+    168	11DB  57			 push di
+    169	11DC  50			 push ax
+    170	11DD  51			 push cx
+    171	11DE  52			 push dx
+Turbo Assembler	 Version 4.1	    03/05/26 23:06:11	    Page 4
+frame.asm
+
+
+
+    172	11DF  53			 push bx
+    173
+    174	11E0  B8 B800			 mov ax, 0B800h
+    175	11E3  8E C0			 mov es, ax
+    176
+    177					 ; верхний ряд окна
+    178	11E5  BF 0668			 mov di, (T * 80 + L) *	2
+    179	11E8  B4 3F			 mov ah, ATTR
+    180	11EA  B0 DA			 mov al, TL_CORNER_S ; левый верхний угол
+    181	11EC  AB			 stosw
+    182
+    183	11ED  B9 0027			 mov cx, R - L - 1   ; длина верхней линии
+    184	11F0  B0 C4			 mov al, HOR_S
+    185	11F2  F3> AB			 rep stosw
+    186
+    187	11F4  B0 BF			 mov al, TR_CORNER_S ; правый верхний угол
+    188	11F6  AB			 stosw
+    189
+    190					 ; нижний	ряд окна
+    191	11F7  BF 0988			 mov di, (B * 80 + L) *	2
+    192	11FA  B0 C0			 mov al, BL_CORNER_S ; левый нижний угол
+    193	11FC  AB			 stosw
+    194
+    195	11FD  B9 0027			 mov cx, R - L - 1
+    196	1200  B0 C4			 mov al, HOR_S
+    197	1202  F3> AB			 rep stosw
+    198
+    199	1204  B0 D9			 mov al, BR_CORNER_S ; правый нижний угол
+    200	1206  AB			 stosw
+    201
+    202					 ; вертикальные линии
+    203	1207  B9 0004			 mov cx, B - T - 1
+    204	120A  BF 0708			 mov di, ((T + 1) * 80 + L) * 2
+    205	120D  B0 B3			 mov al, VERT_S
+    206	120F			     vert_left:
+    207	120F  AB			 stosw
+    208	1210  81 C7 009E		 add di, (80 - 1) * 2
+    209	1214  E2 F9			 loop vert_left
+    210
+    211	1216  B9 0004			 mov cx, B - T - 1
+    212	1219  BF 0758			 mov di, ((T + 1) * 80 + R) * 2
+    213	121C  B0 B3			 mov al, VERT_S
+    214	121E			     vert_right:
+    215	121E  AB			 stosw
+    216	121F  81 C7 009E		 add di, (80 - 1) * 2
+    217	1223  E2 F9			 loop vert_right
+    218
+    219					 ; заполнение	окна пробелами
+    220	1225  B4 3F			 mov ah, ATTR
+    221	1227  B0 20			 mov al, 20h
+    222	1229  BA 0004			 mov dx, B - T - 1
+    223	122C  B9 0027			 mov cx, R - L - 1
+    224	122F  BF 070A			 mov di, ((T + 1) * 80 + (L + 1)) * 2
+    225	1232			     fill_loop:
+    226	1232  51			 push cx
+    227	1233  F3> AB			 rep stosw
+    228	1235  59			 pop cx
+Turbo Assembler	 Version 4.1	    03/05/26 23:06:11	    Page 5
+frame.asm
+
+
+
+    229	1236  83 C7 52			 add di, (80 - (R - L -	1)) * 2
+    230	1239  4A			 dec dx
+    231	123A  83 FA 00			 cmp dx, 0h
+    232	123D  75 F3			 jne fill_loop
+    233
+    234	123F  5B			 pop bx
+    235	1240  5A			 pop dx
+    236	1241  59			 pop cx
+    237	1242  58			 pop ax
+    238	1243  5F			 pop di
+    239	1244  07			 pop es
+    240	1245  C3			 ret
+    241	1246			     draw_window endp
+    242
+    243				     ;--------------------------------
+    244				     ; Процедура вывода строки в окне
+    245				     ;--------------------------------
+    246	1246			     print_str proc
+    247	1246  55			 push bp
+    248	1247  8B EC			 mov bp, sp
+    249
+    250	1249  56			 push si
+    251	124A  57			 push di
+    252	124B  1E			 push ds
+    253	124C  06			 push es
+    254	124D  50			 push ax
+    255	124E  53			 push bx
+    256	124F  51			 push cx
+    257
+    258	1250  B8 B800			 mov ax, 0b800h
+    259	1253  8E C0			 mov es, ax
+    260	1255  BF 070A			 mov di, ((T + 1) * 80 + L + 1)	* 2 ; координаты начала	текста
+    261
+    262					 ; загрузка адреса строки
+    263	1258  8B 76 04			 mov si, [bp+4]
+    264	125B  8B 46 06			 mov ax, [bp+6]
+    265	125E  8E D8			 mov ds, ax
+    266
+    267	1260  33 DB			 xor bx, bx ; счетчик символов в строке
+    268	1262  33 C9			 xor cx, cx ; счетчик строк
+    269
+    270	1264			     print_loop:
+    271	1264  AC			 lodsb	      ;	загрузить следующий символ в AL
+    272	1265  3C 23			 cmp al, 23h  ;	'#' символ новой строки
+    273	1267  74 0C			 je new_line
+    274	1269  83 FB 27			 cmp bx, R - L - 1
+    275	126C  74 03			 je new_line_and_print
+    276	126E  EB 34 90			 jmp no_new_line
+    277
+    278	1271			     new_line_and_print:
+    279	1271  4E			 dec si
+    280	1272  EB 01 90			 jmp new_line
+    281
+    282	1275			     new_line:
+    283	1275  83 F9 03			 cmp cx, (B - T	- 2)
+    284	1278  74 34			 je done      ;	проверка на переполнение текста
+    285	127A  41			 inc cx
+Turbo Assembler	 Version 4.1	    03/05/26 23:06:11	    Page 6
+frame.asm
+
+
+
+    286	127B  51			 push cx
+    287	127C  50			 push ax
+    288
+    289	127D  BF 070A			 mov di, ((T + 1) * 80 + L + 1)	* 2
+    290	1280  8B C1			 mov ax, cx
+    291	1282  D1 E1 D1 E1 D1 E1	D1+	 shl cx, 7
+    292	      E1 D1 E1 D1 E1 D1	E1
+    293	1290  D1 E0 D1 E0 D1 E0	D1+	 shl ax, 5
+    294	      E0 D1 E0
+    295	129A  03 C8			 add cx, ax
+    296	129C  03 F9			 add di, cx
+    297
+    298	129E  58			 pop ax
+    299	129F  59			 pop cx
+    300	12A0  33 DB			 xor bx, bx
+    301	12A2  EB C0			 jmp print_loop
+    302
+    303	12A4			     no_new_line:
+    304	12A4  3C 24			 cmp al, 24h ; '$' конец строки
+    305	12A6  74 06			 je done
+    306	12A8  B4 3F			 mov ah, ATTR
+    307	12AA  AB			 stosw
+    308	12AB  43			 inc bx
+    309	12AC  EB B6			 jmp print_loop
+    310
+    311	12AE			     done:
+    312	12AE  59			 pop cx
+    313	12AF  5B			 pop bx
+    314	12B0  58			 pop ax
+    315	12B1  07			 pop es
+    316	12B2  1F			 pop ds
+    317	12B3  5F			 pop di
+    318	12B4  5E			 pop si
+    319	12B5  5D			 pop bp
+    320	12B6  C2 0004			 ret 4
+    321	12B9			     print_str endp
+    322
+    323				     ;--------------------------------
+    324				     end start
+Turbo Assembler	 Version 4.1	    03/05/26 23:06:11	    Page 7
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "03/05/26"
+??FILENAME			  Text	 "frame	  "
+??TIME				  Text	 "23:06:11"
+??VERSION			  Number 040A
+@32BIT				  Text	 0
+@CODE				  Text	 DGROUP
+@CODESIZE			  Text	 0
+@CPU				  Text	 0101H
+@CURSEG				  Text	 _TEXT
+@DATA				  Text	 DGROUP
+@DATASIZE			  Text	 0
+@FILENAME			  Text	 FRAME
+@INTERFACE			  Text	 000H
+@MODEL				  Text	 1
+@STACK				  Text	 DGROUP
+@WORDSIZE			  Text	 2
+ATTR				  Number 003F
+B				  Number 000F
+BL_CORNER_S			  Number 00C0
+BR_CORNER_S			  Number 00D9
+CLEAR_SCREEN			  Near	 DGROUP:117F
+DONE				  Near	 DGROUP:12AE
+DRAW_WINDOW			  Near	 DGROUP:11DA
+FILL_LOOP			  Near	 DGROUP:1232
+HOR_S				  Number 00C4
+INPUT_BUFFER			  Byte	 DGROUP:0143
+L				  Number 0014
+NEW_LINE			  Near	 DGROUP:1275
+NEW_LINE_AND_PRINT		  Near	 DGROUP:1271
+NO_NEW_LINE			  Near	 DGROUP:12A4
+OK_LEN				  Near	 DGROUP:0113
+PRINT_LOOP			  Near	 DGROUP:1264
+PRINT_STR			  Near	 DGROUP:1246
+R				  Number 003C
+RESTORE_VIDEO			  Near	 DGROUP:11BA
+SAVE_VIDEO			  Near	 DGROUP:1197
+START				  Near	 DGROUP:0100
+T				  Number 000A
+TL_CORNER_S			  Number 00DA
+TR_CORNER_S			  Number 00BF
+VERT_LEFT			  Near	 DGROUP:120F
+VERT_RIGHT			  Near	 DGROUP:121E
+VERT_S				  Number 00B3
+VIDEO_BUFFER			  Byte	 DGROUP:01DF
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+DGROUP				  Group
+  _DATA				  16  0000 Word	  Public  DATA
+  _TEXT				  16  12B9 Word	  Public  CODE
+

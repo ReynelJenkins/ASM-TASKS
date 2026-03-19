@@ -1,0 +1,110 @@
+Turbo Assembler	 Version 4.1	    03/19/26 20:11:27	    Page 1
+testprog.asm
+
+
+
+      1	0000			     .model tiny
+      2	0000			     .code
+      3				     org 100h
+      4
+      5	0100			     start:
+      6
+      7					 ; DS =	CS (источник копирования)
+      8	0100  0E			 push cs
+      9	0101  1F			 pop ds
+     10
+     11					 ; ES =	5555
+     12	0102  B8 5555			 mov ax,5555h
+     13	0105  8E C0			 mov es,ax
+     14
+     15	0107  BE 0100			 mov si,100h
+     16	010A  33 FF			 xor di,di
+     17
+     18	010C  B9 0056			 mov cx,program_end - start
+     19	010F  FC			 cld
+     20	0110  F3> A4			 rep movsb
+     21
+     22					 ; FAR переход в новый сегмент
+     23	0112  50 55 8B EC C7 46	02+	 push 5555h
+     24	      5555 5D
+     25	011C  50 55 8B EC C7 46	02+	 push offset relocated_start
+     26	      0127r 5D
+     27	0126  CB			 retf
+     28
+     29
+     30				     ;--------------------------------
+     31				     ; Код после перемещения
+     32				     ;--------------------------------
+     33
+     34	0127			     relocated_start:
+     35
+     36	0127  B8 1111			 mov ax,1111h
+     37	012A  BB 2222			 mov bx,2222h
+     38	012D  B9 3333			 mov cx,3333h
+     39	0130  BA 4444			 mov dx,4444h
+     40	0133  BE 5555			 mov si,5555h
+     41	0136  BF 6666			 mov di,6666h
+     42	0139  BD 7777			 mov bp,7777h
+     43
+     44	013C  B8 8888			 mov ax,8888h
+     45	013F  8E D8			 mov ds,ax
+     46
+     47	0141  B8 9999			 mov ax,9999h
+     48	0144  8E C0			 mov es,ax
+     49
+     50	0146  FA			 cli
+     51	0147  B8 0AAA			 mov ax,0AAAh
+     52	014A  8E D0			 mov ss,ax
+     53	014C  BC FFF0			 mov sp,0FFF0h
+     54	014F  FB			 sti
+     55
+     56	0150			     wait_key:
+     57
+Turbo Assembler	 Version 4.1	    03/19/26 20:11:27	    Page 2
+testprog.asm
+
+
+
+     58	0150  B4 00			 mov ah,00h
+     59	0152  CD 16			 int 16h
+     60
+     61	0154  EB FA			 jmp wait_key
+     62
+     63	0156			     program_end:
+     64
+     65				     end start
+Turbo Assembler	 Version 4.1	    03/19/26 20:11:27	    Page 3
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "03/19/26"
+??FILENAME			  Text	 "testprog"
+??TIME				  Text	 "20:11:27"
+??VERSION			  Number 040A
+@32BIT				  Text	 0
+@CODE				  Text	 DGROUP
+@CODESIZE			  Text	 0
+@CPU				  Text	 0101H
+@CURSEG				  Text	 _TEXT
+@DATA				  Text	 DGROUP
+@DATASIZE			  Text	 0
+@FILENAME			  Text	 TESTPROG
+@INTERFACE			  Text	 000H
+@MODEL				  Text	 1
+@STACK				  Text	 DGROUP
+@WORDSIZE			  Text	 2
+PROGRAM_END			  Near	 DGROUP:0156
+RELOCATED_START			  Near	 DGROUP:0127
+START				  Near	 DGROUP:0100
+WAIT_KEY			  Near	 DGROUP:0150
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+DGROUP				  Group
+  _DATA				  16  0000 Word	  Public  DATA
+  _TEXT				  16  0156 Word	  Public  CODE
+
